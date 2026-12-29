@@ -1,0 +1,70 @@
+# TELUGEN V1 RAG configuration.
+# Candidate model IDs and chunk settings are benchmark starting points, not final choices.
+
+project:
+  name: telugen
+  release: v1
+  domain: telugu_library
+
+storage:
+  originals_dir: data_local/originals
+  extracted_dir: data_local/extracted
+  manifests_dir: data_local/manifests
+
+database:
+  url: postgresql+psycopg://telugen:telugen@localhost:5432/telugen
+
+qdrant:
+  url: http://localhost:6333
+  collection_name: telugu_library_v1
+  dense_vector_name: dense
+  text_payload_field: text_normalized
+
+rights:
+  shared_collection_allowed_statuses:
+    - verified_public_domain
+    - verified_open_license
+    - permission_granted
+  default_status: review_required
+
+chunking:
+  strategy: structure_aware
+  target_tokens: 420
+  overlap_tokens: 60
+  preserve_chapter_boundaries: true
+  preserve_poem_stanzas: true
+  store_pdf_page_anchors: true
+  store_printed_page_labels: true
+
+embeddings:
+  selected_model: null
+  candidate_models:
+    - karmx/Llama-Karmx-Indic-Embedding-bge-m3
+    - cidcodes/indic-e5-small
+    - BAAI/bge-m3
+  normalize_embeddings: true
+  batch_size: 32
+
+retrieval:
+  dense_candidate_limit: 40
+  lexical_candidate_limit: 40
+  fusion: rrf
+  final_candidate_limit: 10
+  reranker:
+    enabled: false
+    model: BAAI/bge-reranker-v2-m3
+    candidate_limit: 30
+  metadata_filters_enabled: true
+
+generation:
+  provider: ollama
+  candidate_model: qwen3:4b
+  selected_model: null
+  temperature: 0.2
+  require_citations: true
+  abstain_without_sufficient_evidence: true
+  max_context_chunks: 8
+
+evaluation:
+  query_set_path: data_local/evaluation/telugu_library_queries.jsonl
+  report_dir: data_local/reports

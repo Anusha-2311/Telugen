@@ -1,140 +1,155 @@
 # TELUGEN
 
-**A Telugu-first language model research and engineering project.**
+**A Telugu-first digital library powered by Retrieval-Augmented Generation (RAG).**
 
-TELUGEN is an open research and engineering effort to build a Telugu language model from the ground up. The project emphasizes transparent data engineering, language-specific tokenization, decoder-only Transformer implementation, reproducible training, and systematic evaluation.
+TELUGEN is an open-source engineering project for discovering Telugu books and asking evidence-grounded questions about their contents. It combines a rights-aware book catalogue, document ingestion, Telugu text processing, hybrid retrieval, reranking, and a locally served multilingual language model.
 
-The initial milestone (V1) focuses exclusively on Telugu written in the Telugu script. Subsequent milestones extend the system to Romanized Telugu, Telugu-English code-mixing, and speech interfaces.
+> **Project direction:** TELUGEN is now a RAG application project. We are not pretraining a foundation LLM or building a Transformer from random initialization in the current roadmap. We use existing pretrained embedding and generation models, evaluate them for Telugu book retrieval, and build the retrieval, evidence, citation, API, and application layers ourselves.
 
-> **Project status:** Foundation and research phase. The repository structure and engineering conventions are being established. A trained model, benchmark scores, and production inference service are not yet available.
+> **Current status:** Architecture and RAG foundation are being established. The Telugu Unicode audit and conservative normalizer exist; book ingestion, retrieval, generation, and user interfaces are not yet implemented.
 
-## Project objectives
+## Product scope
 
-- Build and document a Telugu text corpus with source-level provenance and licensing metadata.
-- Develop and evaluate a tokenizer suitable for Telugu script.
-- Implement a decoder-only Transformer language model with randomly initialized parameters.
-- Train using a reproducible PyTorch pipeline and versioned configurations.
-- Evaluate language-model quality using held-out data, quantitative metrics, qualitative probes, and native-speaker review.
-- Preserve earlier-version capabilities as new input modalities and writing systems are introduced.
+- Discover books by title, author, subject, and catalogue metadata.
+- Search Telugu book content using semantic and lexical retrieval.
+- Ask questions about an authorized collection of books.
+- Receive answers grounded in retrieved passages.
+- Open citations pointing to the exact book, edition, chapter/section, and page where available.
+- Abstain when the indexed collection does not contain enough evidence.
 
-## Development roadmap
+TELUGEN is not intended to be an unrestricted Telugu chatbot. Its answers should be limited to evidence retrieved from the selected library collection.
 
-| Version | Scope | Status |
+## Initial release scope
+
+| Release | Capability | Status |
 |---|---|---|
-| V1 | Telugu-script text language model | Planned |
-| V2 | Romanized Telugu understanding and generation | Planned |
-| V3 | Telugu-English code-mixed text | Planned |
-| V4 | Speech input via ASR integration | Planned |
-| V5 | Speech output via TTS integration | Planned |
+| V1 | Telugu-script book catalogue, search, grounded Q&A, and citations | Planned |
+| V1.1 | Retrieval quality, book filters, collections, and feedback improvements | Planned |
+| V2 | Romanized Telugu queries | Future |
+| V3 | Telugu-English code-mixed queries | Future |
+| V4 | Private user libraries and multi-user access controls | Future |
+| V5 | Optional voice input/output | Future |
 
-Each version is gated by documented acceptance criteria and regression tests. V2 onward must not silently degrade V1 Telugu-script performance.
+The first release prioritizes Telugu-script queries and responses. English queries may be included in the evaluation set for bibliographic discovery, but Romanized Telugu is not a V1 acceptance requirement.
 
-## Architecture overview
+## System architecture
 
-```text
-Source data
-    │
-    ▼
-Ingestion + provenance ──► Raw corpus (immutable)
-    │
-    ▼
-Normalization / filtering / deduplication
-    │
-    ▼
-Train / validation / test split
-    │
-    ├──► Tokenizer training and audit
-    │
-    ▼
-Tokenized datasets
-    │
-    ▼
-Decoder-only Transformer (random initialization)
-    │
-    ▼
-Training / checkpointing / experiment tracking
-    │
-    ▼
-Evaluation ──► Model artifacts ──► Local inference
-```
+\`\`\`text
+Authorized Telugu books
+        |
+        v
+Source registry + rights review
+        |
+        v
+Ingestion / extraction / OCR review
+        |
+        v
+Unicode audit + conservative normalization
+        |
+        v
+Book structure + page-aware chunking
+        |
+        +--------------------+
+        |                    |
+        v                    v
+PostgreSQL metadata       Embedding model
+        |                    |
+        |                    v
+        |                 Qdrant
+        |              dense + BM25 index
+        |                    |
+        +---------+----------+
+                  |
+User query -> FastAPI query orchestration
+                  |
+        dense + lexical retrieval
+                  |
+          Reciprocal Rank Fusion
+                  |
+           optional reranker
+                  |
+        evidence/context assembly
+                  |
+       local pretrained LLM
+                  |
+       citation/evidence validation
+                  |
+       answer + source references
+                  |
+             Web client
+\`\`\`
 
-The initial implementation is designed around Python and PyTorch. SentencePiece is the planned tokenizer-training baseline. Configuration and data interfaces are kept explicit so model size, context length, corpus snapshots, and training settings can be changed without rewriting the pipeline.
+See [Architecture](docs/rag/architecture.md), [Model selection](docs/rag/model-selection.md), [Evaluation plan](docs/rag/evaluation-plan.md), [Data governance](docs/data-governance.md), and [Roadmap](docs/roadmap.md).
 
-See [Architecture](docs/architecture.md), [Data governance](docs/data-governance.md), and [Roadmap](docs/roadmap.md).
+## Proposed technology stack
 
-## Repository layout
+| Layer | Initial technology |
+|---|---|
+| Language | Python |
+| API | FastAPI + Pydantic |
+| Frontend | Next.js / React |
+| Metadata catalogue | PostgreSQL |
+| Vector and hybrid search | Qdrant |
+| Embeddings | Telugu/Indic Sentence Transformers candidates |
+| Reranking | Multilingual cross-encoder candidate, only if evaluation justifies it |
+| Generation | Pretrained multilingual instruct model, served locally |
+| Local model runtime | Ollama for the first integration |
+| Document extraction | Format-specific parsers; OCR only for scanned pages |
+| Deployment | Docker Compose for the reproducible demo |
 
-```text
+The exact embedding model, reranker, chunk size, and generator are benchmark decisions—not permanent assumptions.
+
+## Repository structure
+
+\`\`\`text
 telugen/
-├── configs/                 # Versioned experiment configurations
-├── data/                    # Data contracts; corpora are not committed
-├── docs/                    # Architecture, governance, experiments, decisions
-├── notebooks/               # Exploratory analysis only
-├── scripts/                 # Reproducible command-line entry points
-├── src/telugen/             # Installable Python package
-│   ├── data/                # Ingestion, validation and preprocessing
-│   ├── tokenizer/            # Tokenizer training and inspection
-│   ├── models/              # Transformer modules
-│   ├── training/            # Training loop, checkpoints and utilities
-│   ├── evaluation/          # Metrics and evaluation harness
-│   └── inference/            # Local generation interfaces
-└── tests/                   # Unit and integration tests
-```
+├── configs/                 # Versioned RAG and ingestion configuration
+├── data/                    # Schemas, manifests, and synthetic fixtures only
+├── docs/
+│   ├── adr/                 # Architecture decision records
+│   ├── data/                # Corpus contracts and normalization policy
+│   ├── evaluation/          # Evaluation protocol
+│   └── rag/                 # RAG architecture, model selection, evaluation
+├── scripts/                 # Reproducible ingestion and evaluation commands
+├── src/telugen/             # Python application package
+├── tests/                   # Unit, integration, and regression tests
+└── web/                     # Next.js frontend (planned)
+\`\`\`
 
-## Quick start
+## Development setup
 
-### Requirements
+Python 3.10 or newer is required. Docker is planned for PostgreSQL and Qdrant during local integration.
 
-- Python 3.10 or newer
-- Git
-- CPU for lightweight unit tests; a CUDA-capable GPU is recommended for model training
-- Optional: Google Colab or another managed GPU runtime for experiments
-
-### Environment setup
-
-```bash
+\`\`\`bash
 git clone https://github.com/Anusha-2311/Telugen.git
 cd Telugen
-
 python -m venv .venv
-# Linux / macOS
 source .venv/bin/activate
-# Windows PowerShell
-# .venv\Scripts\Activate.ps1
-
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 pytest
-```
+\`\`\`
 
-PyTorch installation can vary by operating system and CUDA runtime. Install the appropriate build using the official [PyTorch installation selector](https://pytorch.org/get-started/locally/), then install the project dependencies.
+Install the RAG extras when the ingestion and service implementation is added:
 
-## Data policy
+\`\`\`bash
+pip install -e ".[rag,dev]"
+\`\`\`
 
-Datasets are deliberately excluded from Git. Store raw and processed corpora in controlled storage (for example, Google Drive or object storage), and commit only:
-- dataset manifests and schemas;
-- source URLs, retrieval dates, license identifiers, and attribution;
-- preprocessing code and configuration;
-- small synthetic fixtures that are safe to redistribute.
+## Data and copyright policy
 
-Do not ingest or redistribute a source until its license and applicable terms have been reviewed. Never commit credentials, private data, access tokens, or restricted corpus files.
+A book being freely readable online or appearing in a public catalogue does not automatically grant permission to download, index, display, or redistribute its text. TELUGEN will ingest shared-corpus books only after a source- and edition-level rights review. Private user uploads, if introduced, must be isolated from the shared library and governed by explicit access controls.
 
-## Reproducibility
+Potential discovery sources include Telugu Wikisource and catalogues such as Pustaka Nidhi. Each individual work and edition must still be checked for its license, attribution requirements, and reuse permissions. See [Data governance](docs/data-governance.md).
 
-Every training run should record:
-- Git commit and configuration snapshot;
-- dataset manifest/version and tokenizer version;
-- random seed, software versions, hardware, and precision;
-- optimizer and scheduler settings;
-- training/validation loss and checkpoint-selection rule;
-- evaluation outputs and known limitations.
+Do not commit book files, OCR text, user uploads, embedding caches, vector database storage, model weights, credentials, or private data to Git.
 
-The project will use explicit configuration files and tests to make experiments inspectable. Numerical performance claims will only be published with reproducible evaluation evidence.
+## Reproducibility and quality
 
-## Contributing and engineering standards
+Every ingestion/index build should record the Git commit, source and edition IDs, rights status, content checksum, parser/normalization/chunking versions, embedding model revision, Qdrant index configuration, evaluation dataset version, metrics, generator model, runtime, and prompt version.
 
-This is currently a single-maintainer research project. Contributions should be scoped, tested, documented, and traceable to an issue or experiment. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Every reported retrieval improvement must be measured on the same held-out Telugu-library evaluation set.
 
 ## License
 
-The source code is licensed under the MIT License. Dataset and model-artifact licenses remain separate and must be checked independently. See [LICENSE](LICENSE).
+The TELUGEN application source code is licensed under MIT. Book content, OCR, metadata, embedding models, and generator models retain their own licenses and usage restrictions. The repository license does not grant rights to library content or third-party model artifacts.

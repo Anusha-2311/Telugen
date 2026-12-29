@@ -1,46 +1,75 @@
-# Data governance and corpus specification
+# TELUGEN data governance and rights policy
 
-## Non-negotiable requirements
+**Scope:** Shared Telugu digital library and future private user collections  
+**Status:** Required ingestion policy
 
-- Record the origin, retrieval date, license, attribution requirements, and allowed use for every source.
-- Preserve raw source snapshots separately from transformed data.
-- Do not redistribute material unless its license permits redistribution.
-- Exclude personal, confidential, and sensitive records unless there is a clear lawful basis and approved handling process.
-- Deduplicate before splitting and split at source/document level to reduce leakage.
-- Keep validation and test sets out of tokenizer fitting and training.
-- Track dataset versions with immutable manifests and checksums.
+## 1. Core rule
 
-## Suggested record schema
+A book being freely readable online, appearing in a public catalogue, or being downloadable does not automatically grant TELUGEN the right to ingest, index, display, or redistribute its full text.
 
-Each JSONL record should contain:
+Every work and digital edition requires a documented rights decision before it enters the shared corpus.
 
-```json
-{
-  "document_id": "stable-source-document-id",
-  "text": "Telugu text content",
-  "source_id": "source-catalogue-id",
-  "source_url": "https://example.org/item",
-  "license": "SPDX identifier or documented terms",
-  "retrieved_at": "YYYY-MM-DD",
-  "language": "te",
-  "script": "Telu",
-  "quality_flags": []
-}
-```
+## 2. Rights status
 
-Do not use the example URL or placeholder values as real provenance. Store source metadata in a separate catalogue and validate references.
+Use the following controlled values:
 
-## Corpus processing stages
+- verified_public_domain
+- verified_open_license
+- permission_granted
+- private_user_upload
+- review_required
+- prohibited
 
-1. Ingestion: preserve original bytes/text and metadata.
-2. Decoding: identify encoding problems; do not silently replace large amounts of invalid text.
-3. Normalization: apply a documented Unicode normalization policy and compare before/after counts.
-4. Filtering: detect empty, corrupt, boilerplate-heavy, duplicate, and non-target-language records.
-5. Deduplication: exact and near-duplicate methods, with thresholds recorded.
-6. Segmentation: chunk only after source-level split assignment.
-7. Audit: inspect random samples and language/script distributions.
-8. Manifest: record counts, token totals, checksums, source distribution, exclusions, and code version.
+Default status is review_required. Only verified public-domain, verified open-license, or permission-granted material may enter the shared library. Private user uploads must remain in a separate private collection with user-level access controls if that feature is implemented. Prohibited/review-required material must not be embedded or indexed.
 
-## Storage policy
+## 3. Source-level review checklist
 
-Raw and processed corpora, tokenizer model files, checkpoints, and large experiment outputs should be stored outside Git (for example, Google Drive or object storage). Commit manifests, schemas, scripts, and small synthetic test fixtures only.
+For every source/edition, record:
+- canonical URL or archive identifier;
+- publisher/rights holder and author/contributor where known;
+- title, edition, publication year, translator/editor/illustrator where relevant;
+- exact license or evidence for public-domain status;
+- attribution and share-alike requirements;
+- commercial-use and redistribution restrictions;
+- retrieval date and file checksum;
+- reviewer, decision date, decision rationale, and evidence URL.
+
+Do not assume that a book's underlying text, a modern translation, editorial notes, illustrations, cover, typography, or a scanned edition all share the same rights status.
+
+## 4. Discovery sources
+
+Potential sources for discovery and rights-reviewed ingestion:
+
+- **Telugu Wikisource:** some individual works are openly licensed or public domain. A Centre for Internet and Society article documents ten Telugu books re-released under CC BY-SA 3.0 in 2014. This is evidence for those identified works, not a blanket license for every Wikisource item.
+- **Pustaka Nidhi:** useful as a discovery catalogue for Telugu scans sourced from Internet Archive and other collections. Its listing/free-reading status is not a reuse license. Inspect the individual item and source rights.
+- **Internet Archive:** item-level metadata and rights statements must be reviewed; do not treat every item as reusable.
+- **Direct permission:** obtain written permission from the rights holder and store its scope and conditions.
+
+## 5. Indian copyright caution
+
+Section 22 of India's Copyright Act gives the general term for published literary, dramatic, musical, and artistic works created/published during the author's lifetime as sixty years from the beginning of the calendar year following the author's death. The Act contains other sections and exceptions, including rules for joint authorship, anonymous/pseudonymous and posthumous works. A simple author-death-year calculation is not enough for every book or edition.
+
+This document is an engineering policy, not legal advice. Ambiguous cases require review by a qualified copyright professional. Do not automatically infer public-domain status from age, scan availability, or a catalogue label.
+
+## 6. Private collection boundary
+
+If private uploads are introduced:
+- authenticate users;
+- store collection ownership and authorization in PostgreSQL;
+- apply collection/user filters to every retrieval request;
+- isolate private source files and vector points;
+- prevent private chunks from entering the shared index;
+- support deletion of source files, extracted text, metadata, and embeddings;
+- do not use private uploads for model training or evaluation without separate explicit permission.
+
+## 7. Storage and Git policy
+
+- Preserve source files in controlled storage, not Git.
+- Store extracted text and page renders under access control.
+- Commit schemas, manifests, rights evidence links, synthetic fixtures, and transformation code only when redistribution is allowed.
+- Do not commit copyrighted books, OCR dumps, private uploads, model weights, API keys, or database/vector-store storage.
+- Keep checksums and immutable ingestion manifests so the retrieval index can be rebuilt and audited.
+
+## 8. Ingestion release gate
+
+A document may enter the shared corpus only if its source and edition are identifiable, a permitted rights status is documented, extraction is quality-reviewed, every chunk retains source/edition provenance, and indexing/deletion behaviour is traceable.

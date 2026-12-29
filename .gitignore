@@ -15,12 +15,18 @@ venv/
 # Notebooks
 .ipynb_checkpoints/
 
-# Data and model artifacts (never commit corpora/checkpoints by default)
-data/raw/*
-data/interim/*
-data/processed/*
-data/external/*
-!data/**/.gitkeep
+# Local book data, user uploads, extracted text and reports
+data_local/
+uploads/
+storage/
+*.pdf
+*.epub
+*.mobi
+*.sqlite3
+*.db
+
+# Qdrant and model/runtime artifacts
+qdrant_storage/
 artifacts/
 checkpoints/
 *.pt
@@ -29,6 +35,7 @@ checkpoints/
 *.safetensors
 *.model
 *.vocab
+*.onnx
 
 # Secrets and local settings
 .env

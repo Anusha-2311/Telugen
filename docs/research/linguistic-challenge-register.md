@@ -1,69 +1,29 @@
-# TELUGEN V1 linguistic challenge register
+# TELUGEN Telugu retrieval challenge register
 
-**Status:** Active engineering requirements  
-**Scope:** V1 Telugu-script text model  
-**Last updated:** 2026-12-29
+**Status:** Active RAG engineering requirements  
+**Scope:** V1 Telugu-script digital-library search and grounded Q&A
 
-This register turns linguistic findings into implementation work and measurable tests. A challenge is not considered solved merely because its risks are documented.
+The original linguistic research remains relevant, but the engineering objective has changed from training a new language model to retrieving and grounding answers from authorized Telugu books.
 
-## Principles
-
-1. Preserve source text and provenance; transformations must be reproducible.
-2. Prefer conservative normalization over lossy linguistic rewriting.
-3. Do not remove suffixes, dialect forms, or colloquial constructions from a language-model corpus merely to make text look standardized.
-4. Measure corpus and tokenizer behaviour on Telugu-specific test material.
-5. Separate V1 Telugu-script scope from Romanized Telugu (V2) and code-mixed text (V3).
-6. Do not infer a speaker's region or identity from text without reliable evidence.
-
-## Challenge register
-
-| ID | Challenge | V1 mitigation | Verification / evidence | Status |
+| ID | Challenge | RAG mitigation | Validation evidence | Status |
 |---|---|---|---|---|
-| LING-01 | Unicode and code-point complexity | Preserve raw text; audit code points; apply documented NFC policy only after comparison; retain join controls unless a tested rule says otherwise | Unicode edge-case fixtures; before/after audit; no unexpected text loss | Open |
-| LING-02 | Guninthalu, vowel signs, virama and conjuncts | Do not manipulate orthographic sequences with character-level substitutions; use grapheme-aware boundaries for text operations | Curated orthographic fixtures and round-trip tests | Open |
-| LING-03 | Morphological richness and suffix variation | Do not stem or strip productive suffixes; include natural inflectional variety; inspect tokenizer segmentation | Annotated inflection set; suffix-preservation review; tokenizer morphology metrics | Open |
-| LING-04 | Compounds and word-boundary variation | Preserve source spacing; do not join/split compounds using unverified heuristics | Word-boundary audit and examples from multiple sources | Open |
-| LING-05 | Formal, literary, educational and colloquial registers | Track register/domain when supported by source metadata; include a measured mixture of contemporary registers | Register distribution report; register-tagged human evaluation | Open |
-| LING-06 | Regional dialect and lexical variation | Preserve authentic forms; record region only when known from source/annotation; do not map regional forms to a single standard spelling | Region coverage report and reviewer assessment | Open |
-| LING-07 | Loanwords and English terms in Telugu text | Preserve script and original spelling; distinguish Telugu-script text with occasional Latin spans from predominantly code-mixed content | Script-span statistics; reviewed loanword examples | Open |
-| LING-08 | Token fragmentation | Compare SentencePiece BPE and Unigram at multiple vocabulary sizes; include morphology-aware diagnostics | Fertility, character coverage, sequence length, rare-word and morphology report | Open |
-| LING-09 | Corpus imbalance | Track source, domain, time period, register and script composition; set sampling policy after measuring the corpus | Dataset composition report and sampling rationale | Open |
-| LING-10 | Duplicates, boilerplate and noisy text | Apply exact and near-deduplication with documented thresholds; keep raw data immutable | Duplicate rates, removal counts, sampled false-positive review | Open |
-| LING-11 | Train/test contamination | Assign splits at document/source-group level before chunking; keep test data out of tokenizer fitting and training | Split-overlap checks and manifest checksums | Open |
-| LING-12 | Weak or misleading evaluation | Use held-out loss/perplexity, fixed prompt suites, Telugu-specific linguistic probes and native-speaker review | Reproducible evaluation report with limitations | Open |
+| RAG-01 | Unicode code-point and orthographic complexity | Reuse conservative NFC normalization and Unicode audit; preserve raw text and join controls | Unicode fixtures and extraction audit | In progress |
+| RAG-02 | Guninthalu, virama and conjuncts | Do not rewrite orthographic sequences; preserve paragraph text and test tokenizer round-trips | Telugu orthographic test set | Open |
+| RAG-03 | Morphological suffix variation | Avoid aggressive stemming; benchmark dense retrieval and lexical search on inflection variants | Gold inflection queries and retrieval metrics | Open |
+| RAG-04 | Compounds and word boundaries | Preserve source spacing; test lexical tokenizer behaviour and compound lookup | Compound/title search queries | Open |
+| RAG-05 | Formal and colloquial registers | Include a variety of authorized books and label register only when evidenced | Register-specific query evaluation | Open |
+| RAG-06 | Regional vocabulary and dialect | Preserve source wording; test retrieval on regional terms and alternate titles | Reviewed regional query set | Open |
+| RAG-07 | Loanwords and English spans | Preserve mixed-script source text; measure script-aware retrieval errors | Loanword and name query set | Open |
+| RAG-08 | Token fragmentation | Benchmark embedding model tokenization and chunk sizes | Fertility/length diagnostics and retrieval metrics | Open |
+| RAG-09 | Long-form document structure | Parse chapters, paragraphs, poems, stanzas and page anchors before chunking | Chunk-to-source traceability audit | Open |
+| RAG-10 | Scanned pages and OCR noise | Detect scans; OCR only through a reviewed pipeline; preserve source page images where permitted | OCR confidence and manual sample review | Open |
+| RAG-11 | Dense search misses exact names/quotes | Combine semantic and lexical retrieval with measured fusion | Dense-only vs BM25 vs hybrid comparison | Open |
+| RAG-12 | False or unsupported answers | Ground prompts in evidence, validate citation IDs, add abstention behaviour | Faithfulness, citation precision and abstention evaluation | Open |
+| RAG-13 | Rights uncertainty | Edition-level rights gate and provenance manifest | No unapproved item enters shared index | Open |
+| RAG-14 | Collection leakage | Enforce collection filters and separate private/shared indexes | Authorization integration tests | Open |
 
-## Implementation sequence
+## V1 boundary
 
-### Gate A — Before large-scale data ingestion
-- Finalize the corpus record schema and source catalogue.
-- Build Unicode and orthographic diagnostic fixtures.
-- Establish raw-data immutability and transformation logs.
-- Define V1 inclusion/exclusion rules.
+V1 handles Telugu-script book content and Telugu-script queries. Romanized and Telugu-English code-mixed query support are future milestones. We are not building a custom LLM or tokenizer in this project phase.
 
-### Gate B — During corpus engineering
-- Implement decoding, normalization audit, script/language checks, filtering and deduplication.
-- Measure domain/register/script composition before deciding sample weights.
-- Split by document or source group before chunking.
-
-### Gate C — Before choosing a tokenizer
-- Create a held-out tokenizer diagnostic set.
-- Compare BPE and Unigram on the same training corpus and test set.
-- Report vocabulary size, fertility, unknown/byte fallback behaviour, sequence lengths and morphology examples.
-- Keep tokenizer evaluation data separate from tokenizer training data.
-
-### Gate D — Before V1 release
-- Evaluate loss/perplexity on a fixed held-out corpus.
-- Run fixed Telugu-script generation probes.
-- Obtain native-speaker assessments using a documented rubric.
-- Publish dataset and model cards, exact configurations and known limitations.
-
-## What is explicitly out of scope for V1
-
-- Full Romanized Telugu normalization and transliteration: V2.
-- Broad Telugu-English code-mixed modelling: V3.
-- Audio transcription and speech synthesis: V4 and V5.
-- Claiming perfect grammaticality, dialect coverage or factual reliability from a small base model.
-
-## Exit rule
-
-A row can move from **Open** to **Validated for V1** only when the evidence listed in its verification column is available in the repository or linked experiment report. Passing a preprocessing test does not prove that the language model has learned the corresponding linguistic capability.
+A challenge is marked validated only after its listed evidence is committed or linked to a reproducible experiment report.

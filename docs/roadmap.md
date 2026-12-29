@@ -1,63 +1,76 @@
-# Research and development roadmap
+# TELUGEN RAG roadmap
 
-## Release gates
+**Product:** Telugu digital-library assistant  
+**Planning horizon:** 90-day MVP baseline  
+**Status:** Proposed; schedule is conditional on book rights, data quality, and compute availability.
 
-A version is not considered complete because its training script runs. Each release requires a documented dataset snapshot, configuration, trained artifact, evaluation report, limitations, and reproducible inference instructions.
+## Release objective
 
-## V1 — Telugu script
+Deliver a locally runnable and reproducible Telugu-library RAG application that can ingest a small rights-cleared collection of books, search their contents, answer questions grounded in retrieved passages, and return verifiable citations to the relevant book and page/chapter.
 
-### Workstreams
-- Corpus inventory, licensing, provenance, and quality analysis.
-- Unicode normalization, script validation, filtering, deduplication, and leakage-resistant splits.
-- Tokenizer comparison (SentencePiece Unigram and BPE) using vocabulary coverage, fertility, and sequence-length analysis.
-- Decoder-only Transformer implementation and unit tests.
-- Small-scale overfit test, baseline training, checkpoint/resume, and scaling experiments.
-- Evaluation report and inference interface.
+The target is not a general-purpose Telugu assistant and not a newly pretrained LLM.
 
-### Exit criteria
-- End-to-end pipeline runs from a documented corpus manifest.
-- Training is reproducible within documented hardware/software constraints.
-- Checkpoint restore and inference work.
-- Test-set evaluation is isolated from model and tokenizer selection.
-- Native Telugu reviewers assess a fixed prompt suite.
-- Known limitations and model card are published.
+## Milestones
 
-## V2 — Romanized Telugu
+| Milestone | Indicative window | Deliverables | Exit gate |
+|---|---:|---|---|
+| M0 — Product and architecture | Days 1–7 | RAG architecture, ADR, data/right contracts, model shortlist | Scope and boundaries approved |
+| M1 — Rights-cleared seed library | Days 8–18 | Source catalogue, 10–20 eligible works/editions, rights evidence, initial QA set | Every ingested work has an approved rights status |
+| M2 — Ingestion foundation | Days 19–30 | Text/PDF/EPUB extraction adapters, raw checksums, Unicode audit/normalization, ingestion reports | Source text and page/section anchors preserved |
+| M3 — Catalogue and chunking | Days 31–40 | PostgreSQL schema, structure-aware chunker, page-aware chunk records | Sampled chunks retain book/chapter/page traceability |
+| M4 — Embeddings and dense retrieval | Days 41–50 | Candidate embedding benchmark, Qdrant collection, dense search baseline | Reproducible retrieval metrics on held-out queries |
+| M5 — Hybrid retrieval and reranking | Days 51–61 | BM25/lexical index, RRF fusion, optional cross-encoder reranking | Hybrid results compared with dense-only and lexical-only |
+| M6 — Grounded generation and citations | Days 62–70 | Local LLM adapter, evidence-based prompt, abstention, citation validator | Answers cite retrieved chunks; unsupported questions are refused |
+| M7 — API and frontend | Days 71–82 | FastAPI endpoints, Next.js library/search/chat UI, book filters | End-to-end user journey works locally |
+| M8 — Evaluation and release hardening | Days 83–90 | Evaluation report, Docker Compose, logs, error handling, README/demo | V1 acceptance checklist passed |
 
-- Collect or create licensed Romanized Telugu text with spelling and dialect diversity.
-- Define normalization rules without erasing meaningful variation.
-- Evaluate transliteration-aware and direct Romanized tokenization strategies.
-- Continue training or adapt V1 weights with a controlled mixture.
-- Run V1 regression tests after every training change.
+These windows are planning estimates, not promises. If the seed corpus or evaluation quality is inadequate, extend the milestone rather than lowering the evidence or rights standards.
 
-## V3 — Telugu-English code-mixing
+## Initial dataset target
 
-- Build a code-mixed corpus with language-span and script statistics.
-- Evaluate natural switching, entity preservation, and Telugu/English response behavior.
-- Control mixture ratios and measure cross-version regressions.
+- Start with approximately 10–20 Telugu books or editions whose reuse rights are documented.
+- Build a manually reviewed evaluation set of approximately 100–200 queries.
+- Include answerable questions, unanswerable questions, title/author lookup, chapter/page lookup, and questions requiring evidence from more than one passage.
+- Record relevant chunk IDs and citation anchors for each evaluation query.
+- Keep evaluation questions and labels separate from the indexed book text when possible to reduce leakage.
 
-## V4 — Speech input
+Corpus size must be measured in books, editions, pages, extracted characters, chunks, and embedding tokens separately.
 
-Integrate an ASR interface that maps audio to text before language-model inference. Clearly identify whether ASR is an external pretrained component or a separately trained/adapted model.
+## V1 acceptance criteria
 
-## V5 — Speech output
+1. Only eligible, rights-reviewed books enter the shared library.
+2. Each ingested chunk links to a work, edition, source, and page/section anchor where available.
+3. Users can find books by metadata and search within book content.
+4. Telugu-script queries retrieve relevant passages using a documented baseline.
+5. Hybrid retrieval is evaluated against dense-only and lexical-only baselines.
+6. Answers use retrieved evidence and expose citations that resolve to stored chunks.
+7. The system abstains when the collection does not contain sufficient evidence.
+8. Retrieval metrics and human answer assessments are reproducible.
+9. The full stack starts from documented local setup instructions.
+10. Logs, errors, and ingestion failures are observable without leaking private book content.
 
-Integrate a TTS interface for generated Telugu text. Evaluate pronunciation, intelligibility, prosody, and speaker rights. Clearly identify external model dependencies.
+## Future releases
 
-## 90-day planning baseline
+### V1.1 — Retrieval and library quality
+Improve aliases, author/title search, collection filters, OCR review, book metadata, relevance feedback, and retrieval tuning based on evaluation.
 
-This schedule is a planning hypothesis, not a guarantee of model quality:
+### V2 — Romanized Telugu queries
+Add Romanized Telugu query evaluation and normalization. Benchmark Indic embedding candidates that explicitly report native/romanized support; do not destructively transliterate source book text.
 
-| Window | Focus |
-|---|---|
-| Days 1–7 | Research, corpus plan, architecture |
-| Days 8–20 | Data collection and quality pipeline |
-| Days 21–27 | Tokenizer experiments |
-| Days 28–40 | Transformer implementation and tests |
-| Days 41–53 | Baseline training and diagnostics |
-| Days 54–60 | V1 evaluation and release decision |
-| Days 61–72 | Romanized Telugu data and preprocessing |
-| Days 73–82 | V2 adaptation experiments |
-| Days 83–90 | V2 evaluation and release decision |
+### V3 — Telugu-English code-mixed queries
+Evaluate mixed-script query handling, transliterated names, English loanwords, and cross-script retrieval.
 
-If corpus quality, compute, or evaluation gates require more time, extend the schedule rather than lower acceptance standards. A small from-scratch model can validate the engineering pipeline without necessarily achieving broad conversational competence.
+### V4 — Private user libraries
+Add authenticated users, isolated private collections, per-user access control, retention/deletion, and private ingestion. Do not mix private uploads into the public/shared index.
+
+### V5 — Optional voice interface
+Add ASR/TTS only after text retrieval and citations are reliable. Keep audio processing as a separate capability with its own consent, storage, and evaluation requirements.
+
+## What is deliberately deferred
+
+- Custom LLM pretraining.
+- Fine-tuning the generator before a baseline evaluation proves it is needed.
+- Fine-tuning the embedding model before a relevant Telugu-library query set exists.
+- Multi-agent workflows and autonomous agents.
+- OCR at scale before a text-based ingestion path works.
+- Public redistribution of book text without explicit rights clearance.
