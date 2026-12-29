@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible defect in TELUGEN.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem
+      description: A precise description of the observed behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Commands, minimal input, and expected versus actual output.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Python / PyTorch / OS / accelerator
+    validations:
+      required: true

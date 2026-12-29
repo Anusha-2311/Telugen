@@ -1,0 +1,26 @@
+name: Experiment proposal
+description: Propose a controlled dataset, tokenizer, model, or training experiment.
+title: "[Experiment]: "
+labels: ["research"]
+body:
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: State a testable hypothesis.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Experimental method
+      description: Dataset snapshot, controls, configuration, and evaluation protocol.
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: Success criteria
+      description: Define measurable criteria before running the experiment.
+    validations:
+      required: true

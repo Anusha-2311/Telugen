@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+.venv/
+venv/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Data and model artifacts (never commit corpora/checkpoints by default)
+data/raw/*
+data/interim/*
+data/processed/*
+data/external/*
+!data/**/.gitkeep
+artifacts/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.model
+*.vocab
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+secrets/
+.DS_Store
+Thumbs.db
