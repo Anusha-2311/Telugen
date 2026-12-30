@@ -1,7 +1,14 @@
 # TELUGEN Telugu library corpus specification
 
-**Status:** Proposed V1 contract  
+**Status:** V1 contract  
 **Purpose:** Rights-aware book catalogue and retrievable passage corpus
+
+The canonical Pydantic contracts are implemented in
+`src/telugen/catalog/schemas.py`. See
+[catalog and ingestion data contracts](catalog-data-contracts.md) for the
+authoritative field-level model and validation rules. The older
+`CorpusRecord` utility in `telugen.data.schema` remains only for compatibility
+with the Unicode audit pipeline; it is not the library catalogue model.
 
 ## 1. Record levels
 
@@ -26,10 +33,10 @@ Recommended fields:
 ## 3. Edition and rights metadata
 
 Recommended fields:
-- edition_id, work_id, publisher, publication_year, isbn;
+- edition_id, work_id, publisher, publication_year, ISBN;
 - editor, translator, illustrator, edition_description;
 - source_id, file_sha256, media_type, retrieved_at;
-- rights_status, license_name, license_url, attribution_text;
+- rights_status, license_name, license_uri, attribution_text;
 - commercial_use_allowed, redistribution_allowed, rights_reviewed_at, rights_evidence_url.
 
 Unknown fields must remain null/unknown, not be guessed. Rights status defaults to review_required.
@@ -43,7 +50,7 @@ Each chunk must retain:
 - pdf_page_start, pdf_page_end;
 - printed_page_start, printed_page_end;
 - language, script, normalization_policy_version, parser_version;
-- content checksum and rights status inherited from the edition.
+- content checksum and previous/next chunk references.
 
 PDF page index and printed page labels are distinct. Store both where possible; do not fabricate either.
 
